@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RCF Agendamento Administrativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,400;0,500;0,600;0,700;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: painel de lava-rápido premium — direto, rápido de usar no celular
+   IDEA: a prancheta do lavador, com as fichas de cada carro do dia
+   PICTURE: a própria agenda do dia, fichas grandes com horário pendurado
+   COLOUR and TYPE: preto da marca, verde-limão RCF, cores dos três pacotes; Saira itálica nos títulos
+   LAYOUT: cabeçalho com marca, faixa de dias, lista do dia; ficha de novo agendamento em painel */
+:root{color-scheme:dark;--bg:#0b0d0c;--card:#151917;--card2:#1c211e;--line:#2a312d;--ink:#f3f6f2;--mute:#9aa49d;--lime:#9be22d;--lime2:#c6ff5e;--blue:#35b8f2;--gold:#f4b324;--red:#ff6b5e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:radial-gradient(120% 140% at 80% -20%,#1f3a0a 0,#0b0d0c 60%);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px 14px;max-width:760px;margin:0 auto}
+.logo{line-height:1}
+.logo b{display:block;font:italic 900 40px/0.9 Saira;letter-spacing:-1px}
+.logo span{display:block;font:italic 800 12px Saira;letter-spacing:.42em;color:var(--lime);margin-top:4px}
+.sync{font-size:13px;color:var(--mute);text-align:right}
+.sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
+.sync.on i{background:var(--lime)}.sync.warn i{background:var(--gold)}
+nav{display:flex;gap:6px;max-width:760px;margin:0 auto;padding:0 16px}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:12px 4px;font-weight:600;color:var(--mute);cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--lime)}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 0 6px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;scroll-snap-align:start;width:58px;padding:8px 0;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:center;cursor:pointer}
+.day small{display:block;font-size:12px;color:var(--mute);text-transform:capitalize}
+.day b{display:block;font-size:22px;line-height:1.1}
+.day em{display:block;height:6px;font-style:normal}
+.day em::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--lime);opacity:0}
+.day.has em::after{opacity:1}
+.day.sel{background:var(--lime);color:#0b0d0c;border-color:var(--lime)}.day.sel small{color:#21330a}.day.sel em::after{background:#0b0d0c}
+.dayhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:14px 0 10px;flex-wrap:wrap}
+h1,h2{font-style:italic;font-weight:800;margin:0;line-height:1.05}
+h1{font-size:28px;text-transform:capitalize}h2{font-size:22px}
+.tot{color:var(--mute);font-size:15px}.tot b{color:var(--lime);font-size:18px}
+.list{display:grid;gap:10px}
+.slot{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c,var(--lime));border-radius:16px;padding:14px;cursor:pointer}
+.slot.done{opacity:.62}
+.hr{font-weight:700;font-size:22px;line-height:1;white-space:nowrap}
+.hr small{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:6px}
+.ln1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.apto{font-weight:700;font-size:18px}
+.val{font-weight:700;white-space:nowrap}
+.ln2{color:var(--mute);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line)}
+.tag.ok{background:#1f3a0a;border-color:#3d6a14;color:var(--lime2)}
+.tag.pend{background:#3a2a05;border-color:#6b4d0c;color:#ffd36b}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:28px 16px;text-align:center;color:var(--mute)}
+.fab{position:fixed;right:max(16px,calc(50vw - 364px));bottom:20px;background:var(--lime);color:#0b0d0c;border:0;border-radius:99px;padding:0 22px;height:56px;font-weight:700;font-size:17px;box-shadow:0 8px 24px #9be22d40;cursor:pointer;z-index:5}
+.sheet{position:fixed;inset:0;background:#000a;display:none;z-index:10;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:#111412;border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:94vh;overflow-y:auto;padding:20px 16px 28px}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.x{background:var(--card2);border:0;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;min-height:46px}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg button,.pk button{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:46px;cursor:pointer;font-weight:600}
+.seg button small{display:block;font-size:11px;color:var(--mute);font-weight:500}
+.seg button.on{background:var(--lime);color:#0b0d0c;border-color:var(--lime)}.seg button.on small{color:#21330a}
+.pk{display:grid;gap:8px}
+.pk button{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;text-align:left;border-left:5px solid var(--c)}
+.pk button.on{background:var(--card2);border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.pk b{font-style:italic}.pk small{color:var(--mute);display:block;font-size:12px}
+.chk{display:grid;gap:6px}
+.chk label{display:flex;gap:10px;align-items:center;margin:0;color:var(--ink);font-weight:500;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--lime)}
+.total{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:14px 16px;background:#16240a;border:1px solid #3d6a14;border-radius:14px}
+.total b{font-size:28px;color:var(--lime2);font-style:italic}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{flex:1;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card2);font-weight:700;cursor:pointer;padding:0 14px}
+.btn.pri{background:var(--lime);color:#0b0d0c;border-color:var(--lime)}
+.btn.del{color:var(--red);flex:0 0 auto}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.err{color:var(--red);font-size:14px;margin-top:8px;min-height:1em}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi small{color:var(--mute);font-size:13px;display:block}
+.kpi b{font-size:clamp(20px,5vw,30px);font-style:italic;white-space:nowrap}
+.per{display:flex;gap:6px;margin-top:16px}
+.per button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.per button.on{background:var(--ink);color:#0b0d0c}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:120px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px}
+.bar div{height:12px;border-radius:6px;background:var(--card2);overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--c)}
+.bar span:last-child{text-align:right;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:20px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#0b0d0c;padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:480px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:first-child{grid-column:span 2}.bar{grid-template-columns:96px minmax(0,1fr) 78px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo"><b>RCF</b><span>AUTO CARE</span></div>
+    <div class="sync" id="sync"><i></i>Dados locais neste aparelho</div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" id="t-agenda" aria-selected="true">Agenda</button>
+    <button role="tab" id="t-resumo" aria-selected="false">Resumo</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section id="v-agenda">
+    <div class="days" id="days"></div>
+    <div class="dayhead"><h1 id="dayTitle"></h1><div class="tot" id="dayTot"></div></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section id="v-resumo" hidden>
+    <div class="acts"><button type="button" class="btn" id="backup">Exportar backup JSON</button><button type="button" class="btn" id="restore">Importar backup</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div><p class="hint">Dados armazenados neste navegador. Salve backups em local privado. Não há sincronização em nuvem.</p><div class="per" id="per">
+      <button data-p="dia">Hoje</button><button data-p="semana" class="on">Semana</button><button data-p="mes">Mês</button><button data-p="tudo">Tudo</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>Faturado</small><b id="k-fat">R$ 0</b></div>
+      <div class="kpi"><small>Carros lavados</small><b id="k-car">0</b></div>
+      <div class="kpi"><small>A receber</small><b id="k-rec">R$ 0</b></div>
+    </div>
+    <h2>Por pacote</h2>
+    <div class="bars" id="b-pac"></div>
+    <h2 style="margin-top:22px">Por porte</h2>
+    <div class="bars" id="b-por"></div>
+    <p class="note">Faturado conta os carros marcados como lavados. A receber são lavagens feitas e ainda não pagas.</p>
+  </section>
+</main>
+
+<button class="fab" id="fab">+ Agendar</button>
+
+<div class="sheet" id="sheet" aria-hidden="true">
+  <form class="panel" id="form" novalidate>
+    <div class="ph"><h2 id="fTitle">Novo agendamento</h2><button type="button" class="x" id="close" aria-label="Fechar">×</button></div>
+
+    <div class="row">
+      <div><label for="f-apto">Apartamento</label><input id="f-apto" placeholder="Ex.: 302 bl. B" autocomplete="off"></div>
+      <div><label for="f-cliente">Nome do morador</label><input id="f-cliente" placeholder="Opcional" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div><label for="f-data">Data</label><input id="f-data" type="date"></div>
+      <div><label for="f-hora">Horário</label><input id="f-hora" type="time" step="900"></div>
+    </div>
+    <div class="row">
+      <div><label for="f-carro">Carro</label><input id="f-carro" placeholder="Ex.: Compass preto" autocomplete="off"></div>
+      <div><label for="f-placa">Placa</label><input id="f-placa" placeholder="Opcional" autocomplete="off" style="text-transform:uppercase"></div>
+    </div>
+
+    <label>Porte</label>
+    <div class="seg" id="f-porte">
+      <button type="button" data-v="P">P<small>Pequeno</small></button>
+      <button type="button" data-v="M">M<small>Médio</small></button>
+      <button type="button" data-v="G">G<small>Grande</small></button>
+      <button type="button" data-v="XG">XG<small>Extra gde.</small></button>
+    </div>
+    <div class="hint">P: hatch e compactos · M: sedãs · G: SUVs e utilitários · XG: valor sob consulta</div>
+
+    <label>Pacote</label>
+    <div class="pk" id="f-pac"></div>
+
+    <label>Outros serviços (sob consulta)</label>
+    <div class="chk" id="f-extras"></div>
+
+    <div class="row">
+      <div><label for="f-base">Valor do pacote (R$)</label><input id="f-base" type="number" inputmode="decimal" min="0" step="5"></div>
+      <div><label for="f-add">Valor extras (R$)</label><input id="f-add" type="number" inputmode="decimal" min="0" step="5" placeholder="0"></div>
+    </div>
+
+    <div class="row">
+      <div><label for="f-status">Status</label>
+        <select id="f-status"><option value="agendado">Agendado</option><option value="lavado">Lavado</option><option value="cancelado">Cancelado</option></select></div>
+      <div><label for="f-pag">Pagamento</label>
+        <select id="f-pag"><option value="">Não pago</option><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Pago</option></select></div>
+    </div>
+
+    <label for="f-obs">Observações</label>
+    <textarea id="f-obs" placeholder="Ex.: vaga 45, carro muito sujo, cliente pediu cheirinho"></textarea>
+
+    <div class="total"><span>Total</span><b id="f-total">R$ 0</b></div>
+    <div class="err" id="f-err"></div>
+    <div class="acts">
+      <button type="button" class="btn del" id="f-del" hidden>Excluir</button>
+      <button type="submit" class="btn pri" id="f-save">Salvar agendamento</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const PAC=[
+  {id:'essencial',n:'RCF Essencial',d:'Lavagem ecológica de manutenção',t:'1h30',c:'#35b8f2',p:{P:90,M:105,G:115}},
+  {id:'luxury',n:'RCF Luxury Care',d:'Brilho e condicionamento',t:'2h',c:'#9be22d',p:{P:110,M:125,G:135}},
+  {id:'protection',n:'RCF Protection Care',d:'Proteção e revitalização',t:'2h30',c:'#f4b324',p:{P:130,M:145,G:155}}
+];
+const PORTE={P:'Pequeno',M:'Médio',G:'Grande',XG:'Extra grande'};
+const EXTRAS=['Chuva ácida e proteção dos vidros','Limpeza de teto (forro)','Higienização e hidratação de couro','Remoção de contaminantes'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>'R$ '+(Number(n)||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2});
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const pac=id=>PAC.find(p=>p.id===id);
+
+let items=[],db=null,col=null,sel=iso(new Date()),editId=null,per='semana',fPorte='',fPac='';
+
+/* ---------- armazenamento ---------- */
+const LKEY='rcf-agenda-local';
+const local={load(){try{const a=JSON.parse(localStorage.getItem(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}},save(){localStorage.setItem(LKEY,JSON.stringify(items))}};
+function setSync(cls,txt){const s=$('sync');s.className='sync '+cls;s.lastChild.textContent=txt}
+async function save(id,o){
+  if(col){await col.doc(id).set(o)}
+  else{const i=items.findIndex(x=>x.id===id);const r={...o,id};const next=[...items];i<0?next.push(r):next[i]=r;localStorage.setItem(LKEY,JSON.stringify(next));items=next;render()}
+}
+async function remove(id){
+  if(col){await col.doc(id).delete()}
+  else{const next=items.filter(x=>x.id!==id);localStorage.setItem(LKEY,JSON.stringify(next));items=next;render()}
+}
+function useLocal(msg){items=local.load();setSync('warn',msg);render()}
+
+/* ---------- agenda ---------- */
+function renderDays(){
+  const base=parse(sel),start=new Date(base);start.setDate(base.getDate()-3);
+  const has=new Set(items.filter(i=>i.status!=='cancelado').map(i=>i.data));
+  let h='';
+  for(let k=0;k<21;k++){const d=new Date(start);d.setDate(start.getDate()+k);const s=iso(d);
+    h+=`<button class="day${s===sel?' sel':''}${has.has(s)?' has':''}" data-d="${s}"><small>${d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}</small><b>${d.getDate()}</b><em></em></button>`}
+  $('days').innerHTML=h;
+  const el=$('days').querySelector('.sel');if(el)el.scrollIntoView({inline:'center',block:'nearest'});
+}
+function renderList(){
+  const d=parse(sel),hoje=iso(new Date());
+  const lbl=sel===hoje?'Hoje':d.toLocaleDateString('pt-BR',{weekday:'long'});
+  $('dayTitle').textContent=lbl+', '+d.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
+  const day=items.filter(i=>i.data===sel).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
+  const ativos=day.filter(i=>i.status!=='cancelado');
+  const tot=ativos.reduce((s,i)=>s+(+i.valor||0),0);
+  $('dayTot').innerHTML=ativos.length?`${ativos.length} carro${ativos.length>1?'s':''} · <b>${brl(tot)}</b>`:'';
+  if(!day.length){$('list').innerHTML=`<div class="empty">Nenhum carro neste dia.<br>Toque em <b>+ Agendar</b> para cadastrar.</div>`;return}
+  $('list').innerHTML=day.map(i=>{const p=pac(i.pacote);
+    const st=i.status==='lavado'?'<span class="tag ok">Lavado</span>':i.status==='cancelado'?'<span class="tag">Cancelado</span>':'<span class="tag">Agendado</span>';
+    const pg=i.pagamento?`<span class="tag ok">${i.pagamento==='Pago'?'Pago':'Pago · '+esc(i.pagamento)}</span>`:(i.status==='lavado'?'<span class="tag pend">A receber</span>':'');
+    return `<div class="slot${i.status!=='agendado'?' done':''}" data-id="${esc(i.id)}" style="--c:${p?p.c:'#9aa49d'}" role="button" tabindex="0">
+      <div class="hr">${esc(i.hora||'--:--')}<small>${p?esc(p.t):''}</small></div>
+      <div><div class="ln1"><span class="apto">Apto ${esc(i.apto)}</span><span class="val">${brl(i.valor)}</span></div>
+      <div class="ln2">${esc(i.carro)} · ${esc(PORTE[i.porte]||'')}${i.placa?' · '+esc(i.placa):''}</div>
+      <div class="ln2">${p?esc(p.n):''}${(i.extras||[]).length?' + '+(i.extras.length)+' extra'+(i.extras.length>1?'s':''):''}${i.cliente?' · '+esc(i.cliente):''}</div>
+      <div class="tags">${st}${pg}</div></div></div>`}).join('');
+}
+
+/* ---------- resumo ---------- */
+function inPer(s){
+  if(per==='tudo')return true;
+  const d=parse(s),t=new Date();t.setHours(0,0,0,0);
+  if(per==='dia')return s===iso(t);
+  if(per==='mes')return d.getMonth()===t.getMonth()&&d.getFullYear()===t.getFullYear();
+  const w=new Date(t);w.setDate(t.getDate()-((t.getDay()+6)%7));const e=new Date(w);e.setDate(w.getDate()+7);return d>=w&&d<e;
+}
+function bars(el,groups){
+  const max=Math.max(1,...groups.map(g=>g.v));
+  $(el).innerHTML=groups.map(g=>`<div class="bar" style="--c:${g.c}"><span>${esc(g.n)}</span><div><i style="width:${g.v/max*100}%"></i></div><span>${g.q} · ${brl(g.v)}</span></div>`).join('');
+}
+function renderResumo(){
+  document.querySelectorAll('#per button').forEach(b=>b.classList.toggle('on',b.dataset.p===per));
+  const r=items.filter(i=>i.status==='lavado'&&inPer(i.data));
+  $('k-fat').textContent=brl(r.reduce((s,i)=>s+(+i.valor||0),0));
+  $('k-car').textContent=r.length;
+  $('k-rec').textContent=brl(r.filter(i=>!i.pagamento).reduce((s,i)=>s+(+i.valor||0),0));
+  bars('b-pac',PAC.map(p=>{const g=r.filter(i=>i.pacote===p.id);return{n:p.n.replace('RCF ',''),c:p.c,q:g.length,v:g.reduce((s,i)=>s+(+i.valor||0),0)}}));
+  bars('b-por',Object.keys(PORTE).map(k=>{const g=r.filter(i=>i.porte===k);return{n:PORTE[k],c:'#c6ff5e',q:g.length,v:g.reduce((s,i)=>s+(+i.valor||0),0)}}));
+}
+function render(){renderDays();renderList();renderResumo()}
+
+/* ---------- formulário ---------- */
+$('f-pac').innerHTML=PAC.map(p=>`<button type="button" data-v="${p.id}" style="--c:${p.c}"><span><b>${p.n}</b><small>${p.d} · ${p.t}</small></span><span id="pp-${p.id}"></span></button>`).join('');
+$('f-extras').innerHTML=EXTRAS.map((e,k)=>`<label><input type="checkbox" value="${esc(e)}" id="ex${k}">${esc(e)}</label>`).join('');
+function priceLabels(){PAC.forEach(p=>{$('pp-'+p.id).textContent=fPorte&&p.p[fPorte]?brl(p.p[fPorte]):(fPorte==='XG'?'consulta':'')})}
+function setPorte(v,auto=true){fPorte=v;document.querySelectorAll('#f-porte button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));priceLabels();if(auto)autoPrice()}
+function setPac(v,auto=true){fPac=v;document.querySelectorAll('#f-pac button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(auto)autoPrice()}
+function autoPrice(){const p=pac(fPac);const v=p&&p.p[fPorte];$('f-base').value=v||'';$('f-base').placeholder=fPorte==='XG'?'Sob consulta':'';total()}
+function total(){$('f-total').textContent=brl((+$('f-base').value||0)+(+$('f-add').value||0))}
+$('f-porte').onclick=e=>{const b=e.target.closest('button');if(b)setPorte(b.dataset.v)};
+$('f-pac').onclick=e=>{const b=e.target.closest('button');if(b)setPac(b.dataset.v)};
+$('f-base').oninput=total;$('f-add').oninput=total;
+
+function openForm(it){
+  editId=it?it.id:null;$('f-err').textContent='';
+  $('fTitle').textContent=it?'Editar agendamento':'Novo agendamento';
+  $('f-save').textContent=it?'Salvar alterações':'Salvar agendamento';
+  $('f-del').hidden=!it;
+  const o=it||{data:sel,status:'agendado'};
+  $('f-apto').value=o.apto||'';$('f-cliente').value=o.cliente||'';$('f-data').value=o.data||sel;$('f-hora').value=o.hora||'';
+  $('f-carro').value=o.carro||'';$('f-placa').value=o.placa||'';$('f-status').value=o.status||'agendado';$('f-pag').value=o.pagamento||'';$('f-obs').value=o.obs||'';
+  document.querySelectorAll('#f-extras input').forEach(c=>c.checked=(o.extras||[]).includes(c.value));
+  setPorte(o.porte||'',false);setPac(o.pacote||'',false);
+  $('f-base').value=it?(it.base??''):'';$('f-add').value=it&&it.adicional?it.adicional:'';total();
+  $('sheet').classList.add('open');$('sheet').setAttribute('aria-hidden','false');
+  if(!it)setTimeout(()=>$('f-apto').focus(),50);
+}
+function closeForm(){$('sheet').classList.remove('open');$('sheet').setAttribute('aria-hidden','true');$('f-del').dataset.c=''}
+$('fab').onclick=()=>openForm();
+$('close').onclick=closeForm;
+$('sheet').onclick=e=>{if(e.target.id==='sheet')closeForm()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeForm()});
+
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const o={apto:$('f-apto').value.trim(),cliente:$('f-cliente').value.trim(),data:$('f-data').value,hora:$('f-hora').value,
+    carro:$('f-carro').value.trim(),placa:$('f-placa').value.trim().toUpperCase(),porte:fPorte,pacote:fPac,
+    extras:[...document.querySelectorAll('#f-extras input:checked')].map(c=>c.value),
+    base:+$('f-base').value||0,adicional:+$('f-add').value||0,status:$('f-status').value,pagamento:$('f-pag').value,obs:$('f-obs').value.trim()};
+  o.valor=o.base+o.adicional;
+  const miss=[!o.apto&&'apartamento',!o.data&&'data',!o.hora&&'horário',!o.carro&&'carro',!o.porte&&'porte',!o.pacote&&'pacote'].filter(Boolean);
+  if(miss.length){$('f-err').textContent='Falta preencher: '+miss.join(', ')+'.';return}
+   const conflito=items.find(i=>i.id!==editId&&i.status!=='cancelado'&&o.status!=='cancelado'&&i.data===o.data&&i.hora===o.hora);
+   if(conflito&&!confirm('Já existe agendamento para este dia e horário ('+(conflito.carro||conflito.apto)+'). Deseja salvar mesmo assim?'))return;
+  const id=editId||('a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const old=editId&&items.find(x=>x.id===editId);
+  o.criadoEm=old&&old.criadoEm?old.criadoEm:new Date().toISOString();
+  $('f-save').disabled=true;
+  try{await save(id,o);sel=o.data;closeForm();toast(editId?'Agendamento atualizado':'Agendamento salvo');render()}
+  catch(err){$('f-err').textContent=err&&err.code==='invalid_argument'?'Você não tem permissão para salvar nesta agenda. Peça para a dona do link te dar acesso de colaborador.':'Não deu para salvar agora. Tente de novo.'}
+  finally{$('f-save').disabled=false}
+};
+$('f-del').onclick=async()=>{
+  const b=$('f-del');
+  if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';return}
+  b.dataset.c='';b.textContent='Excluir';
+  try{await remove(editId);closeForm();toast('Agendamento excluído');render()}catch(e){$('f-err').textContent='Não deu para excluir agora.'}
+};
+
+/* ---------- navegação ---------- */
+$('days').onclick=e=>{const b=e.target.closest('.day');if(b){sel=b.dataset.d;render()}};
+const openSlot=e=>{const s=e.target.closest('.slot');if(s){const it=items.find(x=>x.id===s.dataset.id);if(it)openForm(it)}};
+$('list').onclick=openSlot;
+$('list').onkeydown=e=>{if(e.key==='Enter')openSlot(e)};
+$('per').onclick=e=>{const b=e.target.closest('button');if(b){per=b.dataset.p;renderResumo()}};
+function tab(t){$('t-agenda').setAttribute('aria-selected',t==='agenda');$('t-resumo').setAttribute('aria-selected',t==='resumo');$('v-agenda').hidden=t!=='agenda';$('v-resumo').hidden=t!=='resumo';$('fab').hidden=t!=='agenda'}
+$('t-agenda').onclick=()=>tab('agenda');$('t-resumo').onclick=()=>tab('resumo');
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+
+render();
+
+$('backup').onclick=()=>{const payload={app:'rcf-agendamento-admin',version:1,exportadoEm:new Date().toISOString(),agendamentos:items};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rcf-agenda-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)};
+$('restore').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('Arquivo muito grande');const data=JSON.parse(await f.text());if(data.app!=='rcf-agendamento-admin'||data.version!==1||!Array.isArray(data.agendamentos)||data.agendamentos.some(i=>!i||typeof i.id!=='string'||typeof i.data!=='string'||typeof i.hora!=='string'||typeof i.valor!=='number'))throw Error('Arquivo incompatível');const existing=new Map(items.map(i=>[i.id,i]));for(const i of data.agendamentos)existing.set(i.id,i);if(!confirm('Importar '+data.agendamentos.length+' agendamentos? Os registros com mesmo ID serão atualizados.'))return;const next=[...existing.values()];localStorage.setItem(LKEY,JSON.stringify(next));items=next;render();toast('Backup importado')}catch(err){alert('Não foi possível importar: '+err.message)}finally{e.target.value=''}};
+
+/* ---------- armazenamento local independente ---------- */
+(async()=>{
+  db=null;
+  if(!db){useLocal('Salvando só neste aparelho');return}
+  col=db.collection('agendamentos');
+  let first=true;
+  const timer=setTimeout(()=>setSync('warn','Sem conexão, tentando…'),10000);
+  col.onSnapshot(snap=>{
+    items=snap.docs.map(d=>({...d.data(),id:d.id}));
+    if(!snap.metadata.fromCache){clearTimeout(timer);setSync('on','Agenda sincronizada')}
+    if(first){first=false}
+    render();
+  },err=>{clearTimeout(timer);col=null;useLocal('Sem conexão: salvando só neste aparelho')});
+})();
+}
+</script>
+</body>
+</html>
